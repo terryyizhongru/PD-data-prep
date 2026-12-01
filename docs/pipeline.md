@@ -15,12 +15,15 @@ This pipeline combines five clinical speech datasets for Parkinson's disease (PD
 Each dataset originally has its own folder structure, file naming, audio format and metadata layout. The pipeline turns them into:
 
 - **standardised audio**: mono, 16 kHz, 16-bit signed PCM, peak-normalised to −3 dB;
-- **two metadata files**, each built per dataset and then combined across all five:
+- **three metadata tables**, each built per dataset and then combined across all five:
   - **shared**: `Dataset_name`, `Speaker_id`, `Diagnosis`, `Language`, `Path`, `Task`
-  - **complete**: shared + `Text`, `Transcription`, `Transcription_source` + the
-    dataset's other metadata. In the combined table, only the columns that measure the
-    same thing in at least two datasets (right now, these are `Age`, `Sex`, `Recording_date`,
+  - **full**: shared + `Text`, `Transcription`, `Transcription_source`
+  - **complete**: full + the dataset's other metadata. The combined complete table keeps
+    the columns of the full table plus only the columns that measure the same thing in at least two
+    datasets (right now, these are `Age`, `Sex`, `Recording_date`,
     `Years_since_diagnosis`, `Hoehn_Yahr`).
+
+Decisions and caveats not covered here, and the dataset statistics, are in `notes-terry.md`.
 
 ## 2. How it works
 

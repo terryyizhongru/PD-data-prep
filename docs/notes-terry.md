@@ -19,6 +19,7 @@ Additions to `pipeline.md`, written at the close of the student-assistant projec
   - `columns_merged.csv` is a column inventory of all source metadata (dataset, source file, column, % filled, values). It was written on 2026-11-25, and no script in the pipeline produces it.
   - `<ds>_full_excluded.csv` (EWA-DB, mPower, SAP) lists the rows the full recipe could not match.
   - `sap_full_prompts_removed.csv` lists the prompts removed from SAP transcriptions.
+- `scripts/stats_report.py` (added 2026-12-01) prints the dataset statistics of section 6 from the combined table and the wav headers.
 - The dataloader and the one-epoch test run were dropped from the project scope (2026-12-01).
 
 ## 2. Where each dataset's task names come from
@@ -70,3 +71,81 @@ The method in `pipeline.md` §4 is reproducible for a new dataset. Change `SRC`,
 ## 5. ICEBERG (added outside this pipeline)
 
 ICEBERG was prepared with the same steps and coding rules, but in `terryyizhong/code/iceberg_prep/`, because the data agreement keeps it under `terryyizhong/`. Its tables are in `terryyizhong/data/iceberg/processed/metadata/`. Merged tables of the five datasets plus ICEBERG are in `terryyizhong/data/merged/` (`data/processed/` is unchanged). Decisions and caveats are in the EarlyPD docs repository, `data-notes-en.md`.
+
+## 6. Dataset statistics (2026-12-01)
+
+Made with `scripts/stats_report.py` (see its header for the command; reading all wav headers takes about 5 minutes). Covers the five datasets of this pipeline, not ICEBERG. Excluded items are those in `<ds>_excluded_v2.csv`: EWA-DB lists speakers without audio, the others list recordings without metadata.
+
+### Overview
+
+Source: `data/processed/complete_metadata.csv`; durations from the processed wav headers. Hours are total audio length. PD / HC / other = speakers.
+
+| dataset | language | PD | HC | other | speakers | recordings | hours | median rec. (s) | median rec. per speaker | excluded items (reason) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| EWADB | Slovak | 95 | 863 | 45 | 1,003 | 68,840 | 151.0 | 3.0 | 69 | no_audio 646 |
+| MPOWER | English | 970 | 3,986 | 0 | 4,956 | 62,801 | 175.1 | 10.0 | 3 | no_metadata 2,172 |
+| NEUROVOZ | Spanish (Castilian) | 53 | 55 | 0 | 108 | 2,903 | 3.8 | 3.5 | 27.5 | no_metadata 73 |
+| PCGITA | Spanish (Colombian) | 50 | 50 | 0 | 100 | 6,300 | 5.5 | 1.5 | 63 | no_metadata 114 |
+| SAP | English | 281 | 0 | 618 | 899 | 346,034 | 761.3 | 5.6 | 430 | none |
+| **total** |  | 1,449 | 4,954 | 663 | 7,066 | 486,878 | 1,096.7 |  |  |  |
+
+### PD and HC: recordings and hours
+
+| dataset | PD recordings | PD hours | HC recordings | HC hours |
+|---|---|---|---|---|
+| EWADB | 6,516 | 14.7 | 59,286 | 127.8 |
+| MPOWER | 39,376 | 109.8 | 23,425 | 65.3 |
+| NEUROVOZ | 1,459 | 1.6 | 1,444 | 2.2 |
+| PCGITA | 3,149 | 2.8 | 3,151 | 2.7 |
+| SAP | 116,721 | 267.2 | 0 | 0.0 |
+
+### Other diagnoses (speakers)
+
+| dataset | diagnosis | speakers | recordings | hours |
+|---|---|---|---|---|
+| EWADB | Alzheimer | 41 | 2,763 | 7.9 |
+| EWADB | MCI | 3 | 207 | 0.5 |
+| EWADB | Alzheimer-Parkinson | 1 | 68 | 0.2 |
+| SAP | Cerebral Palsy | 190 | 74,898 | 152.1 |
+| SAP | ALS | 177 | 63,778 | 159.6 |
+| SAP | Down Syndrome | 157 | 57,969 | 110.3 |
+| SAP | Stroke | 94 | 32,668 | 72.1 |
+
+### Tasks: recordings (hours)
+
+| task | EWADB | MPOWER | NEUROVOZ | PCGITA | SAP |
+|---|---|---|---|---|---|
+| DDK_ANALYSIS | 1,002 (2.2) | — | 99 (0.3) | 600 (0.6) | — |
+| DIGITAL_ASSISTANT_COMMANDS | — | — | — | — | 256,179 (427.0) |
+| MODULATED_SUSTAINED_VOWELS | — | — | — | 500 (0.5) | — |
+| MONOLOGUE | — | — | 74 (0.9) | 100 (1.3) | 42,928 (232.8) |
+| NAMING | 61,821 (58.7) | — | — | — | — |
+| PICTURE_DESCRIPTION | 5,014 (86.1) | — | — | — | — |
+| READ_TEXT | — | — | — | 100 (0.5) | — |
+| SENTENCES | — | — | 1,695 (1.4) | 1,000 (1.0) | 37,922 (92.3) |
+| SUSTAINED_VOWELS | 1,003 (4.0) | 62,801 (175.1) | 1,035 (1.2) | 1,500 (1.1) | — |
+| WORDS | — | — | — | 2,500 (0.4) | 9,005 (9.3) |
+
+### Demographics and clinical scores (PD and HC speakers)
+
+Age as mean ± SD [min–max]; Years since diagnosis and Hoehn & Yahr as median [IQR]; n = speakers with a value. — = not available in the dataset.
+
+| dataset | group | speakers | age | female | years since diagnosis | Hoehn & Yahr |
+|---|---|---|---|---|---|---|
+| EWADB | PD | 95 | 68.1 ± 10.8 [42–91] (n=95) | 42% (n=95) | — | — |
+| EWADB | HC | 863 | 66.3 ± 10.8 [20–97] (n=862) | 73% (n=862) |  |  |
+| MPOWER | PD | 970 | 60.3 ± 11.0 [18–90] (n=966) | 35% (n=968) | 4 [2–8] (n=955) | — |
+| MPOWER | HC | 3986 | 32.7 ± 13.2 [18–90] (n=3963) | 19% (n=3974) |  |  |
+| NEUROVOZ | PD | 53 | 71.1 ± 10.7 [41–88] (n=53) | 38% (n=53) | 6 [3–9] (n=48) | 2 [2–2.75] (n=52) |
+| NEUROVOZ | HC | 55 | 64.0 ± 10.4 [31–86] (n=53) | 48% (n=54) |  |  |
+| PCGITA | PD | 50 | 61.0 ± 9.4 [33–81] (n=50) | 50% (n=50) | 10 [4–14] (n=50) | 2 [2–3] (n=50) |
+| PCGITA | HC | 50 | 61.0 ± 9.5 [31–86] (n=50) | 50% (n=50) |  |  |
+| SAP | PD | 281 | — | — | — | — |
+
+### SAP split (speakers)
+
+| split | PD | other | total |
+|---|---|---|---|
+| Train | 246 | 529 | 775 |
+| Dev | 35 | 89 | 124 |
+
