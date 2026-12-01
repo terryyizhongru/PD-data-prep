@@ -20,7 +20,10 @@ Additions to `pipeline.md`, written at the close of the student-assistant projec
   - `<ds>_full_excluded.csv` (EWA-DB, mPower, SAP) lists the rows the full recipe could not match.
   - `sap_full_prompts_removed.csv` lists the prompts removed from SAP transcriptions.
 - `scripts/stats_report.py` (added 2026-12-01) prints the dataset statistics of section 6 from the combined table and the wav headers.
-- The dataloader and the one-epoch test run were dropped from the project scope (2026-12-01).
+- Not done from the project plan (2026-09-09):
+  - the dataloader and the one-epoch test run (dropped from the scope on 2026-12-01) and the two Whisper baselines;
+  - the original recording conditions (device, environment, original sample rate, bit depth, channels) are in no table;
+  - for SAP, the overlap of its prompts with LibriSpeech texts.
 
 ## 2. Where each dataset's task names come from
 
@@ -51,7 +54,17 @@ Diagnosis sources:
 - **EWA-DB `INCLUSIVE_CRITERIA` = False** (README: "fulfils the inclusion criteria"). This covers 325 of the 863 HC, all with MoCA < 26 (median 24), and also 30 Alzheimer, 3 PD, 1 MCI and 1 Alzheimer-Parkinson speakers. Two HC have MoCA 1. Analyses that need cognitively normal controls must filter on this column (in `ewadb_complete.csv` only).
 - **EWA-DB `LOW_QUALITY` = True** ("acoustically unsatisfactory"): 164 HC, 6 PD, 10 Alzheimer, 1 MCI.
 - **mPower self-report inconsistencies.** 54 of 3,986 HC chose a "before / after Parkinson medication" timepoint at least once. 60 of 970 PD answered both "I don't take Parkinson medications" and a medication timepoint. A few diagnosis years imply onset in childhood (e.g. age 18, diagnosed at 12–14).
+- **NeuroVoz PD subtypes.** All 53 NeuroVoz PD are `PD`, but `Diagnosis_detail` shows 6 that are not plain Parkinson's disease: 4 parkinsonian syndrome (`sindrome-parkinsoniano`, one with a body-side note), 1 vascular parkinsonism, 1 possible PD. Analyses that need idiopathic PD can filter on `Diagnosis_detail` (in `neurovoz_complete.csv` only).
 - **PC-GITA durations.** Four PD speakers have 37–43 years since diagnosis, which implies onset in childhood or early adulthood. The values match the source file. Speaker ids are in the EarlyPD data notes, not here, so that this repository holds no per-speaker data.
+
+**Audio without a table row is kept.** Step 1 does not filter, so every recording was converted, also those without metadata. `processed/<DS>/wavs/` therefore holds more files than the tables (e.g. the 2,172 mPower recordings in `mpower_excluded_v2.csv`). Use the tables as the index of usable recordings. Every `Path` in the tables points to an existing wav (all headers read on 2026-12-01).
+
+**Small fixes made in the recipes and standardise scripts.**
+- NeuroVoz: the metadata names the free-speech task ESPONTANEA and the files say FREE. They were matched as the same task (confirmed on 2026-10-21), which recovered 74 recordings. The 73 recordings still excluded belong to speakers with audio but no metadata row.
+- NeuroVoz: two speakers in `metadata_hc.csv` have the diagnosis `unknown`, and one `normal-fumador` (smoker); all three are `HC` by the file they are in.
+- PC-GITA: one filename existed twice in different raw folders; the second copy was named `AVPEPUDEAC0010bodega_2.wav` (see `paths.csv`).
+- EWA-DB: in 2 files the item name had been typed into the transcription field; it was set to `null`, as for all sustained vowels and DDK.
+- mPower: HC means `demo_professional-diagnosis` = false. The README says this "does not establish clinically verified complete health"; the paper calls them controls.
 
 **Text is `null` for free speech by design.** `Text` is the target text, so picture description (EWA-DB) and monologues (NeuroVoz, PC-GITA, SAP) have none. What was said is in `Transcription`, except for the PC-GITA monologue. A copy with a prompt label in these rows (picture id, SAP question, "FREE", "Monologo") is `terryyizhong/data/full_metadata_v2.csv`.
 
@@ -74,7 +87,7 @@ ICEBERG was prepared with the same steps and coding rules, but in `terryyizhong/
 
 ## 6. Dataset statistics (2026-12-01)
 
-Made with `scripts/stats_report.py` (see its header for the command; reading all wav headers takes about 5 minutes). Covers the five datasets of this pipeline, not ICEBERG. Excluded items are those in `<ds>_excluded_v2.csv`: EWA-DB lists speakers without audio, the others list recordings without metadata.
+Made with `scripts/stats_report.py` (see its header for the command; reading all wav headers takes about 5 minutes). Covers the five datasets of this pipeline, not ICEBERG; the same tables with ICEBERG are in the EarlyPD data notes. Excluded items are those in `<ds>_excluded_v2.csv`: EWA-DB lists speakers without audio, the others list recordings without metadata.
 
 ### Overview
 

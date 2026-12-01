@@ -3,15 +3,18 @@
 Dataset statistics of the processed data, printed as Markdown tables.
 
 Reads:
-data/processed/complete_metadata.csv               combined table (speakers, tasks, harmonised columns)
-data/processed/<DS>/metadata/<ds>_excluded_v2.csv  excluded items
-data/processed/SAP/metadata/sap_complete.csv       SAP Train / Dev split
+data/processed/complete_metadata.csv               combined table (speakers, tasks, harmonised columns);
+                                                   another combined table with the same columns via --combined
+data/processed/<DS>/metadata/<ds>_excluded_v2.csv  excluded items; other files via --excluded DS=path
+data/processed/SAP/metadata/sap_complete.csv       SAP Train / Dev split (if SAP is in the table)
 the processed wavs (header only), for durations
 
 Usage, from /projects/prjs1869:
     python3 data-prep/scripts/stats_report.py --durations <file.tsv> > stats.md
---durations is a cache of "<Path>\t<seconds>" lines: read if it exists, otherwise
-written (reading all headers takes about 5 minutes on GPFS).
+--durations is a cache of "<Path>\t<seconds>" lines: paths not in it are read from the
+wav headers and appended (reading all headers takes about 5 minutes on GPFS).
+Speaker-level fields (age, sex, clinical scores) are taken from the speaker's earliest
+Recording_date, which matters only for datasets with several visits.
 """
 import argparse
 import csv
@@ -25,23 +28,26 @@ csv.field_size_limit(10**9)
 PROCESSED = Path("data/processed")
 COMBINED = PROCESSED / "complete_metadata.csv"
 NULL = "null"
-ORDER = ["EWADB", "MPOWER", "NEUROVOZ", "PCGITA", "SAP"]
+KNOWN = ["EWADB", "MPOWER", "NEUROVOZ", "PCGITA", "SAP"]
 
 
 def durations(rows, cache):
+    out = {}
     if cache.exists():
         with open(cache) as f:
-            return {p: float(d) for p, d in (line.rstrip("\n").split("\t") for line in f)}
+            out = {p: float(d) for p, d in (line.rstrip("\n").split("\t") for line in f)}
 
     def one(p):
         with wave.open(p) as w:
             return p, w.getnframes() / w.getframerate()
 
-    paths = list(dict.fromkeys(r["Path"] for r in rows))
-    with ThreadPoolExecutor(32) as ex:
-        out = dict(ex.map(one, paths, chunksize=256))
-    with open(cache, "w") as f:
-        f.writelines(f"{p}\t{d}\n" for p, d in out.items())
+    missing = [p for p in dict.fromkeys(r["Path"] for r in rows) if p not in out]
+    if missing:
+        with ThreadPoolExecutor(32) as ex:
+            new = dict(ex.map(one, missing, chunksize=256))
+        with open(cache, "a") as f:
+            f.writelines(f"{p}\t{d}\n" for p, d in new.items())
+        out.update(new)
     return out
 
 
@@ -64,20 +70,30 @@ def table(header, rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--durations", type=Path, required=True)
+    ap.add_argument("--combined", type=Path, default=COMBINED)
+    ap.add_argument("--excluded", action="append", default=[], metavar="DS=PATH",
+                    help="excluded-items table of a dataset not under data/processed")
     args = ap.parse_args()
+    excluded = {ds: PROCESSED / ds / "metadata" / f"{ds.lower()}_excluded_v2.csv" for ds in KNOWN}
+    excluded.update(dict(e.split("=", 1) for e in args.excluded))
 
-    with open(COMBINED, encoding="utf-8-sig") as f:
+    with open(args.combined, encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
     dur = durations(rows, args.durations)
+    present = list(dict.fromkeys(r["Dataset_name"] for r in rows))
+    ORDER = [d for d in KNOWN if d in present] + [d for d in present if d not in KNOWN]
 
-    spk = {}                                   # speaker -> first row (speaker fields are constant)
+    first = lambda r: (r["Recording_date"] == NULL, r["Recording_date"])
+    spk = {}                                   # speaker -> row of the earliest recording date
+    for r in rows:
+        if r["Speaker_id"] not in spk or first(r) < first(spk[r["Speaker_id"]]):
+            spk[r["Speaker_id"]] = r
     rec = defaultdict(Counter)                 # dataset -> diagnosis -> recordings
     sec = defaultdict(Counter)                 # dataset -> diagnosis -> seconds
     task_n, task_s = defaultdict(Counter), defaultdict(Counter)
     per_spk = defaultdict(Counter)
     for r in rows:
         ds, dg, d = r["Dataset_name"], r["Diagnosis"], dur[r["Path"]]
-        spk.setdefault(r["Speaker_id"], r)
         rec[ds][dg] += 1
         sec[ds][dg] += d
         task_n[ds][r["Task"]] += 1
@@ -89,14 +105,14 @@ def main():
     lang = {r["Dataset_name"]: r["Language"] for r in spk.values()}
 
     print("## Overview\n")
-    print(f"Source: `{COMBINED}`; durations from the processed wav headers. "
+    print(f"Source: `{args.combined}`; durations from the processed wav headers. "
           "Hours are total audio length. PD / HC / other = speakers.\n")
     out = []
     for ds in ORDER:
-        ex = PROCESSED / ds / "metadata" / f"{ds.lower()}_excluded_v2.csv"
-        with open(ex, encoding="utf-8-sig") as f:
-            exr = list(csv.DictReader(f))
-        reasons = Counter(r["reason"] for r in exr)
+        reasons = Counter()
+        if ds in excluded:
+            with open(excluded[ds], encoding="utf-8-sig") as f:
+                reasons = Counter(r["reason"] for r in csv.DictReader(f))
         other = sum(v for k, v in nspk[ds].items() if k not in ("PD", "HC"))
         all_d = [dur[r["Path"]] for r in rows if r["Dataset_name"] == ds]
         out.append([ds, lang[ds], *(f"{x:,}" for x in (nspk[ds]["PD"], nspk[ds]["HC"], other, sum(nspk[ds].values()))),
@@ -125,7 +141,8 @@ def main():
            for t in tasks])
 
     print("## Demographics and clinical scores (PD and HC speakers)\n")
-    print("Age as mean ± SD [min–max]; Years since diagnosis and Hoehn & Yahr as median [IQR]; "
+    print("Values at each speaker's earliest recording date. Age as mean ± SD [min–max]; "
+          "Years since diagnosis and Hoehn & Yahr as median [IQR]; "
           "n = speakers with a value. — = not available in the dataset.\n")
 
     def summ(vals, kind):
@@ -152,6 +169,8 @@ def main():
                         summ(ysd, "median") if dg == "PD" else "", summ(hy, "median") if dg == "PD" else ""])
     table(["dataset", "group", "speakers", "age", "female", "years since diagnosis", "Hoehn & Yahr"], out)
 
+    if "SAP" not in ORDER:
+        return
     with open(PROCESSED / "SAP" / "metadata" / "sap_complete.csv", encoding="utf-8-sig") as f:
         split = Counter()
         seen = set()

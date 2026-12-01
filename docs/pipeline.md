@@ -138,7 +138,7 @@ Different datasets sometimes encode the same information differently. These are 
 |---|---|
 | `Dataset_name` | name of the dataset, in uppercase. E.g. `NEUROVOZ`, `PCGITA`, `EWADB`, `MPOWER`, `SAP` |
 | `Speaker_id` | `<Dataset_name>_<the dataset's own speaker id>`, so ids cannot accidentally collide across datasets. |
-| `Diagnosis` | Parkinson's Disease and Healthy Control normalised to `PD` and `HC`, as different datasets sometimes used different spelling; other conditions keep their original name (e.g. `ALS`, `Alzheimer`).|
+| `Diagnosis` | Parkinson's Disease and Healthy Control normalised to `PD` and `HC`, as different datasets sometimes used different spelling; other conditions keep their original name (e.g. `ALS`, `Alzheimer`). Finer subtypes are merged into `PD`: all 12 NeuroVoz PD labels (e.g. `enfermedad-parkinson`, `sindrome-parkinsoniano`, `sindrome-parkinson-vascular`) become `PD`, and the original label is kept in `Diagnosis_detail` of `neurovoz_complete.csv`. |
 | `Language` | one hardcoded value per dataset (see: table in section 1) |
 | `Path` | the converted recording from the processed folder, relative to `/projects/prjs1869`. |
 | `Task` | currently consists of `SUSTAINED_VOWELS`, `MODULATED_SUSTAINED_VOWELS`, `DDK_ANALYSIS`, `WORDS`, `SENTENCES`, `READ_TEXT`, `MONOLOGUE`, `NAMING`, `PICTURE_DESCRIPTION`, `DIGITAL_ASSISTANT_COMMANDS`. If the task(s) of a new dataset do not fall into any category listed here, a new one can be made. |
@@ -159,9 +159,9 @@ The complete table is the shared table plus the columns below.
 
 | column | rule |
 |---|---|
-| `Text` | what the speaker was asked to say: the vowel for sustained vowels (e.g. `/a/, /i/`), the syllables for DDK (e.g. `pa-ta-ka, pe-ta-ka`), what they read for words and sentences (from the dataset's metadata or paper); `null` for spontaneous speech |
+| `Text` | what the speaker was asked to say: the vowel for sustained vowels (e.g. `/a/, /i/`), the syllables for DDK (e.g. `pa-ta-ka, pe-ta-ka`), what they read for words and sentences (from the dataset's metadata or paper); `null` for spontaneous speech. The PC-GITA sentences and read text exist only in the paper; they were retyped from it, and the `P:` / `D:` speaker labels of the read-text dialogue were removed. |
 | `Transcription` | what was actually said, if the dataset provides it, otherwise `null`. Sustained vowels and DDK have none, because their text is fixed. Prompts written into SAP transcriptions, which are not in the audio, are removed. |
-| `Transcription_source` | `manual`, `asr`, or `null` when there is no transcription |
+| `Transcription_source` | `manual`, `asr`, or `null` when there is no transcription. Only EWA-DB has both: the manual transcription is used where it exists, and the ASR one otherwise. NeuroVoz and SAP are manual; mPower and PC-GITA have none. |
 | all other metadata | per dataset: every other column of the dataset's metadata, with its original name and values |
 
 The combined complete table keeps only the columns that measure the same thing in at
@@ -174,6 +174,14 @@ least two datasets, harmonised:
 | `Recording_date` | year and month, `YYYY-MM` |
 | `Years_since_diagnosis` | years since PD diagnosis; `null` for controls or different diagnoses |
 | `Hoehn_Yahr` | Hoehn & Yahr stage |
+
+Columns that look shared but were left out, because they do not measure the same thing:
+
+- **UPDRS**: mPower has only parts I and II (by the authors, not the complete MDS-UPDRS); for NeuroVoz and PC-GITA the parts included are not stated.
+- **Medication state**: one dataset records ON/OFF, another the time relative to the dose.
+- **Education** and **occupation**: coded differently across datasets.
+
+These stay in the per-dataset complete tables.
 
 Numbers are written without a trailing `.0` (`2.0` → `2`). A dataset's own missing value markers (e.g. "unknown", "not answered") become `null`.
 
