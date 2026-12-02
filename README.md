@@ -35,8 +35,7 @@ procedure.
 
 ## Funding
 
-This work is part of the Responsible AI for Voice Diagnostics (RAIVD) project, file number
-NGF.1607.22.013, under the NGF AiNed Fellowship Grants research program financed by the
-Dutch Research Council (NWO). It used the Dutch national e-infrastructure with support from
+This work is part of the project Responsible AI for Voice Diagnostics (RAIVD) with file number NGF.1607.22.013 of the research programme NGF AiNed Fellowship Grants which is (partly) financed by the Dutch Research Council (NWO) under the grant https://doi.org/10.61686/SHJDR83384. It used the Dutch national e-infrastructure with support from
 SURF Cooperative under grant EINF-10519. The student assistance was funded by a CLS Small
 Research Grant (RG2026-24).
+
