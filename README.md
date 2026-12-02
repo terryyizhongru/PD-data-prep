@@ -39,3 +39,11 @@ This work is part of the project Responsible AI for Voice Diagnostics (RAIVD) wi
 SURF Cooperative under grant EINF-10519. The student assistance was funded by a CLS Small
 Research Grant (RG2026-24).
 
+## Citation
+
+If you use this repository, please cite it with the "Cite this repository" button on the
+GitHub page, or as:
+
+> Mockaitytė, I., Zhong, T. Y., Tejedor-Garcia, C., & Truong, K. P. (2026). *Harmonised
+> Clinical Speech Data for Parkinson's Disease* (Version 1.0) [Computer software].
+> https://github.com/terryyizhongru/PD-data-prep

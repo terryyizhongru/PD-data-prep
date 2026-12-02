@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it as below."
+title: "Harmonised Clinical Speech Data for Parkinson's Disease"
+version: "1.0"
+date-released: 2026-12-02
+repository-code: "https://github.com/terryyizhongru/PD-data-prep"
+authors:
+  - given-names: "Ieva"
+    family-names: "Mockaitytė"
+  - given-names: "Terry Yi"
+    family-names: "Zhong"
+  - given-names: "Cristian"
+    family-names: "Tejedor-Garcia"
+  - given-names: "Khiet P."
+    family-names: "Truong"
